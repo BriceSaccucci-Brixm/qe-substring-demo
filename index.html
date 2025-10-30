@@ -16,6 +16,7 @@
   <div id="admin-bar">
     <button id="destroy-db">Destroy Database</button>
     <button id="load-sample">Load Sample Data</button>
+    <button id="show-query-btn">Show Last Query</button>
   </div>
 
   <header>
@@ -81,7 +82,7 @@
         </div>
         <div>
           <label>Notes Keyword:</label>
-          <input type="text" id="search-notes" name="notes" placeholder="at least 3 characters">
+          <input type="text" id="search-notes" name="notes" placeholder="at least 2 characters">
         </div>
         <div>
           <button type="submit">Search</button>
@@ -109,8 +110,59 @@
     </table>
   </section>
 
+  <!-- Query Modal -->
+  <div id="query-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Last Executed MongoDB Pipeline</h2>
+        <span class="close" onclick="closeQueryModal()">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div id="modal-query-info">
+          <span id="modal-result-count">No query executed yet</span>
+        </div>
+        <pre id="modal-query-content">No query to display</pre>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // Global variable to store the last query
+    let lastQueryData = null;
+
+    // Modal functions
+    function showQueryModal() {
+      const modal = document.getElementById('query-modal');
+      const modalQueryContent = document.getElementById('modal-query-content');
+      const modalResultCount = document.getElementById('modal-result-count');
+      
+      if (lastQueryData) {
+        modalQueryContent.textContent = JSON.stringify(lastQueryData.pipeline, null, 2);
+        modalResultCount.textContent = `Found ${lastQueryData.count} patient(s)`;
+      } else {
+        modalQueryContent.textContent = 'No query executed yet';
+        modalResultCount.textContent = 'Execute a search to see the query';
+      }
+      
+      modal.style.display = 'block';
+    }
+
+    function closeQueryModal() {
+      const modal = document.getElementById('query-modal');
+      modal.style.display = 'none';
+    }
+
+    // Close modal when clicking outside of it
+    window.onclick = function(event) {
+      const modal = document.getElementById('query-modal');
+      if (event.target === modal) {
+        closeQueryModal();
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      // Show Query button
+      document.getElementById('show-query-btn').addEventListener('click', showQueryModal);
       // Destroy Database button
       document.getElementById('destroy-db').addEventListener('click', () => {
         if (!confirm('Are you sure you want to destroy the entire database? This cannot be undone.')) return;
@@ -148,9 +200,9 @@
       const executeSearch = () => {
         const criteria = {};
         const fn = document.getElementById('search-first-name').value.trim();
-        if (fn.length >= 3) criteria.firstName = fn;
+        if (fn.length >= 2) criteria.firstName = fn;
         const ln = document.getElementById('search-last-name').value.trim();
-        if (ln.length >= 3) criteria.lastName = ln;
+        if (ln.length >= 2) criteria.lastName = ln;
         const yob = document.getElementById('search-yob').value.trim();
         if (/^\d{4}$/.test(yob)) criteria.yearOfBirth = yob;
         const zip = document.getElementById('search-zip').value.trim();
@@ -158,7 +210,7 @@
         const ssn = document.getElementById('search-ssn').value.trim();
         if (ssn.length == 4) criteria.ssn = ssn;
         const notesKey = document.getElementById('search-notes').value.trim();
-        if (notesKey.length >= 3) criteria.notes = notesKey;
+        if (notesKey.length >= 2) criteria.notes = notesKey;
 
         if (Object.keys(criteria).length === 0) {
           resultsBody.innerHTML = '';
@@ -167,7 +219,12 @@
         const params = new URLSearchParams(criteria);
         fetch('/search?' + params.toString())
           .then(res => res.ok ? res.json() : Promise.reject('Network error'))
-          .then(data => {
+          .then(response => {
+            // Store the query data globally
+            lastQueryData = response;
+            
+            // Display results
+            const data = response.results;
             resultsBody.innerHTML = '';
             if (data.length === 0) {
               const tr = document.createElement('tr');

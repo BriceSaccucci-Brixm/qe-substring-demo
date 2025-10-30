@@ -53,12 +53,28 @@ main {
 /* Panel styling */
 #add-patient,
 #search-patient {
-  flex: 1.2;
+  flex: 1;
   background-color: #fff;
   border: 1px solid #ccc;
   border-radius: 5px;
   padding: 20px;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Make forms flexible to push buttons to bottom */
+#add-patient form,
+#search-patient form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* Push button containers to bottom */
+#add-patient form > div:last-child,
+#search-patient form > div:last-child {
+  margin-top: auto;
 }
 
 /* Distinct panel backgrounds */
@@ -151,4 +167,157 @@ button:hover {
   text-align: center;
   padding: 20px;
   color: #666;
+}
+
+/* Modal Styles */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  animation: fadeIn 0.3s;
+}
+
+.modal-content {
+  background-color: #fff;
+  margin: 1% auto;
+  padding: 0;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 1200px;
+  max-height: 98vh;
+  overflow-y: auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  animation: slideIn 0.3s;
+}
+
+.modal-header {
+  background-color: #4CAF50;
+  color: white;
+  padding: 20px;
+  border-radius: 8px 8px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.4em;
+}
+
+.close {
+  color: white;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.close:hover,
+.close:focus {
+  color: #ddd;
+}
+
+.modal-body {
+  padding: 20px;
+  overflow: visible;
+}
+
+#modal-query-info {
+  margin-bottom: 15px;
+  font-weight: bold;
+  color: #28a745;
+  font-size: 1.1em;
+}
+
+#modal-query-content {
+  background-color: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 20px;
+  font-family: 'Courier New', Consolas, monospace;
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1.4;
+  color: #212529;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow: visible;
+}
+
+/* Modal Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Admin Bar Button Styling */
+#admin-bar button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  margin-right: 10px;
+}
+
+#destroy-db {
+  background-color: #dc3545;
+  color: white;
+}
+
+#load-sample {
+  background-color: #28a745;
+  color: white;
+}
+
+#show-query-btn {
+  background-color: #007bff;
+  color: white;
+}
+
+#admin-bar button:hover {
+  opacity: 0.9;
+}
+
+/* Responsive Modal */
+@media (max-width: 768px) {
+  .modal-content {
+    width: 95%;
+    margin: 10% auto;
+  }
+  
+  .modal-header {
+    padding: 15px;
+  }
+  
+  .modal-header h2 {
+    font-size: 1.2em;
+  }
+  
+  .modal-body {
+    padding: 15px;
+  }
+  
+  #modal-query-content {
+    font-size: 12px;
+    padding: 15px;
+  }
 }
