@@ -86,6 +86,7 @@
         </div>
         <div>
           <button type="submit">Search</button>
+          <button type="button" id="reset-search-btn">Reset</button>
         </div>
       </form>
     </section>
@@ -101,6 +102,7 @@
           <th>Last Name</th>
           <th>Date of Birth</th>
           <th>Zip Code</th>
+          <th>Status</th>
           <th>Notes</th>
         </tr>
       </thead>
@@ -229,7 +231,7 @@
             if (data.length === 0) {
               const tr = document.createElement('tr');
               const td = document.createElement('td');
-              td.colSpan = 5; td.textContent = 'No patients found.'; td.style.textAlign = 'center';
+              td.colSpan = 6; td.textContent = 'No patients found.'; td.style.textAlign = 'center';
               tr.appendChild(td);
               resultsBody.appendChild(tr);
             } else {
@@ -239,6 +241,11 @@
                   const td = document.createElement('td'); td.textContent = p[key] || '';
                   tr.appendChild(td);
                 });
+                // Add status column
+                const statusTd = document.createElement('td');
+                statusTd.textContent = (p.status && p.status.value) ? p.status.value : '';
+                tr.appendChild(statusTd);
+                // Add notes column
                 const notesTd = document.createElement('td');
                 const link = document.createElement('a'); link.href = '#'; link.textContent = 'View Notes';
                 link.addEventListener('click', e => {
@@ -266,6 +273,18 @@
       document.getElementById('search-patient-form').addEventListener('submit', e => {
         e.preventDefault();
         executeSearch();
+      });
+
+      // Reset search form
+      document.getElementById('reset-search-btn').addEventListener('click', () => {
+        // Clear all search form fields
+        searchFields.forEach(id => {
+          document.getElementById(id).value = '';
+        });
+        // Clear search results
+        resultsBody.innerHTML = '';
+        // Clear last query data
+        lastQueryData = null;
       });
     });
   </script>

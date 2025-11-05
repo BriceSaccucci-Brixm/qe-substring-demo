@@ -1,9 +1,14 @@
 import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 PORT = 3141
 SAMPLE_FILE_PATH = './sample-data.json'
 
-MONGO_URI = 'mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=rs0'
+# Load MONGO_URI from environment variable, with fallback
+MONGO_URI = os.getenv('MONGO_URI', 'mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=rs0')
 
 DB_NAME = 'substringHospital'
 COLLECTION_NAME = 'patients'

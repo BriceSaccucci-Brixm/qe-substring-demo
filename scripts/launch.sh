@@ -1,12 +1,46 @@
 #!/bin/bash
 
+# Load environment variables from .env file
+if [ -f .env ]; then
+    # Use a more robust method to load .env that handles quoted values
+    set -a  # automatically export all variables
+    source .env
+    set +a  # stop automatically exporting
+fi
+
+# Check for required environment variables
+if [ -z "$MONGODB_DATA_PATH" ]; then
+    echo "❌ ERROR: MONGODB_DATA_PATH environment variable is not set!"
+    echo "Please create a .env file with the following variables:"
+    echo "  MONGODB_DATA_PATH=/path/to/your/mongodb/data"
+    echo "  MONGO_URI=mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=rs0"
+    echo ""
+    echo "You can copy .env.example to .env and customize it:"
+    echo "  cp .env.example .env"
+    exit 1
+fi
+
+if [ -z "$MONGO_URI" ]; then
+    echo "❌ ERROR: MONGO_URI environment variable is not set!"
+    echo "Please create a .env file with the following variables:"
+    echo "  MONGODB_DATA_PATH=/path/to/your/mongodb/data"
+    echo "  MONGO_URI=mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=rs0"
+    echo ""
+    echo "You can copy .env.example to .env and customize it:"
+    echo "  cp .env.example .env"
+    exit 1
+fi
+
+echo "Installing Python dependencies..."
+pip install -r requirements.txt
+
 MONGOD_VERSION=$(mongod --version)
+echo "Using mongod version: $(mongod --version)"
+echo "Using MongoDB data path: $MONGODB_DATA_PATH"
 
-echo "Using mongod version: $MONGOD_VERSION"
-
-nohup mongod --replSet rs0 --bind_ip localhost --port 27017 --dbpath "/Users/brice.saccucci/Documents/1. Dev/data/mongodb/db1" --logpath "/Users/brice.saccucci/Documents/1. Dev/data/mongodb/logs1/mongodb.log"  >/dev/null &
-nohup mongod --replSet rs0 --bind_ip localhost --port 27018 --dbpath "/Users/brice.saccucci/Documents/1. Dev/data/mongodb/db2" --logpath "/Users/brice.saccucci/Documents/1. Dev/data/mongodb/logs2/mongodb.log" >/dev/null &
-nohup mongod --replSet rs0 --bind_ip localhost --port 27019 --dbpath "/Users/brice.saccucci/Documents/1. Dev/data/mongodb/db3" --logpath "/Users/brice.saccucci/Documents/1. Dev/data/mongodb/logs3/mongodb.log" >/dev/null &
+nohup mongod --replSet rs0 --bind_ip localhost --port 27017 --dbpath "$MONGODB_DATA_PATH/db1" --logpath "$MONGODB_DATA_PATH/logs1/mongodb.log" >/dev/null &
+nohup mongod --replSet rs0 --bind_ip localhost --port 27018 --dbpath "$MONGODB_DATA_PATH/db2" --logpath "$MONGODB_DATA_PATH/logs2/mongodb.log" >/dev/null &
+nohup mongod --replSet rs0 --bind_ip localhost --port 27019 --dbpath "$MONGODB_DATA_PATH/db3" --logpath "$MONGODB_DATA_PATH/logs3/mongodb.log" >/dev/null &
 
 until mongosh mongodb://localhost:27017 --eval 'db.hello' 2>&1 >/dev/null; do
 	sleep 1
@@ -63,9 +97,13 @@ done
 
 echo Replica set is fully operational.
 
-ps aux | grep -v grep | grep serve-demo | awk '{print $2}' | tail -1 | xargs kill -9
+ps aux | grep -v grep | grep serve-demo | awk '{print $2}' | head -1 | xargs kill -9
 sleep 3
 
 source .venv/bin/activate     
-python3 serve-demo.py &
+if [ -n "$MONGO_URI" ]; then
+    python3 serve-demo.py --mongo-uri "$MONGO_URI" &
+else
+    python3 serve-demo.py &
+fi
 open http://localhost:3141

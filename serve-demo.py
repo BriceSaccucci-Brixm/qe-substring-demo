@@ -8,6 +8,7 @@ from bson.codec_options import CodecOptions
 from bson.binary import STANDARD
 from faker import Faker
 import random
+import argparse
 from pprint import pprint
 
 import config
@@ -16,6 +17,19 @@ import helper
 
 fake = Faker()
 
+# Parse command line arguments
+parser = argparse.ArgumentParser(description='MongoDB Queryable Encryption Demo Server')
+parser.add_argument('--mongo-uri', type=str, help='MongoDB connection URI (default: from config.py)')
+args = parser.parse_args()
+
+# Use command line MONGO_URI if provided, otherwise use config
+MONGO_URI = args.mongo_uri if args.mongo_uri else config.MONGO_URI
+
+print(f"Using MongoDB URI: {MONGO_URI}")
+
+#######################################################################################################################
+# Bootstrap MongoDB Client with Auto Encryption
+#######################################################################################################################
 kms_creds = {
     'local': {
         'key': config.MASTER_KEY
@@ -28,7 +42,7 @@ auto_encryption_opts = AutoEncryptionOpts(
 )
 
 encrypted_client = MongoClient(
-        host=config.MONGO_URI, 
+        host=MONGO_URI, 
         auto_encryption_opts=auto_encryption_opts)
 
 # Encapsulate ClientEncryption for explicit encryption
@@ -161,51 +175,53 @@ def search():
     notes = request.args.get('notes', '').strip()
     yearOfBirth = request.args.get('yearOfBirth', '').strip()
     
+    # Build encrypted field conditions (without dateOfBirth and zipCode)
     and_block = helper.build_search_conditions(
         firstName=firstName if firstName else None,
         lastName=lastName if lastName else None,
-        zipCode=zipCode if zipCode else None,
         ssn=ssn if ssn else None,
-        notes=notes if notes else None,
-        yearOfBirth=yearOfBirth if yearOfBirth else None
+        notes=notes if notes else None
     )
-    
-    pprint(and_block)
     
     pipeline = []
     
+    # Build match conditions
+    match_conditions = {}
+    
+    # Add dateOfBirth condition outside of $expr
+    if yearOfBirth and yearOfBirth.isdigit() and len(yearOfBirth) == 4:
+        start_date = datetime.strptime(f'{yearOfBirth}-01-01', '%Y-%m-%d')
+        end_date = datetime.strptime(f'{int(yearOfBirth) + 1}-01-01', '%Y-%m-%d')
+        match_conditions['dateOfBirth'] = {
+            '$gte': start_date,
+            '$lt': end_date
+        }
+    
+    # Add zipCode condition outside of $expr (equality comparison)
+    if zipCode and len(zipCode) == 5:
+        match_conditions['zipCode'] = zipCode
+    
+    # Add encrypted field conditions inside $expr if any exist
     if len(and_block) > 0:
-        # Add match stage with search conditions
-        pipeline.append({
-            '$match': {
-                '$expr': {
-                    '$and': and_block
-                }
-            }
-        })
-    else:
-        # No search criteria - use empty match filter to return all documents
-        pipeline.append({'$match': {}})
+        match_conditions['$expr'] = {
+            '$and': and_block
+        }
+    
+    pipeline.append({'$match': match_conditions})
         
-    pipeline.append(
-        {
-            '$project': { '_id': 0, '__safeContent__': 0 }
-        }
-    )
+    pipeline.append({'$project': { '_id': 0, '__safeContent__': 0 }})
 
-    pipeline.append(
-        {
-            '$limit': 100
-        }
-    )
+    pipeline.append({'$limit': 100})
 
+    # Query MongoDB
     cursor = encrypted_client[config.DB_NAME][config.COLLECTION_NAME].aggregate(pipeline)
+    
+    # Process results
     docs = []
     for doc in cursor:
         # Reformat DOB
         doc['dateOfBirth'] = doc['dateOfBirth'].strftime('%Y-%m-%d')
         docs.append(doc)
-
     docs = list(docs)
     
     print('\n******************************* Query Pipeline *****************************************\n')
